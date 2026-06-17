@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Sistema Educativo de Venta de Entradas de Cine - Administra películas y compras en tiempo real.">
+    <title>CineStar - Sistema de Venta de Entradas de Cine</title>
+    <!-- CSS Externo y Premium -->
+    <link rel="stylesheet" th:href="@{/css/styles.css}">
+</head>
+<body>
+
+    <div class="container">
+        
+        <header>
+            <h1>CINESTAR</h1>
+            <p>Panel de Administración y Venta de Entradas de Cine</p>
+        </header>
+
+        <!-- Mensajes Flash de Retroalimentación (Éxito) -->
+        <div id="alert-success" class="alert alert-success" th:if="${mensajeExito}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M16 8A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-3.97-3.03a.75.75 0 0 0-1.08.022L7.477 9.417 5.384 7.323a.75.75 0 0 0-1.06 1.06L6.97 11.03a.75.75 0 0 0 1.079-.02l3.992-4.99a.75.75 0 0 0-.01-1.05z"/>
+            </svg>
+            <span th:text="${mensajeExito}">Operación exitosa.</span>
+        </div>
+
+        <!-- Mensajes Flash de Retroalimentación (Error) -->
+        <div id="alert-error" class="alert alert-danger" th:if="${mensajeError}">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" viewBox="0 0 16 16">
+                <path d="M8 15A7 7 0 1 1 8 1a7 7 0 0 1 0 14zm0 1A8 8 0 1 0 8 0a8 8 0 0 0 0 16z"/>
+                <path d="M7.002 11a1 1 0 1 1 2 0 1 1 0 0 1-2 0zM7.1 4.995a.905.905 0 1 1 1.8 0l-.35 3.507a.552.552 0 0 1-1.1 0L7.1 4.995z"/>
+            </svg>
+            <span th:text="${mensajeError}">Ocurrió un error.</span>
+        </div>
+
+        <main class="main-grid">
+            
+            <!-- COLUMNA IZQUIERDA: Formulario de Alta (CRUD) -->
+            <section class="glass-panel">
+                <h2>Agregar Película</h2>
+                <form id="peliculaForm" th:action="@{/pelicula}" th:object="${nuevaPelicula}" method="post">
+                    
+                    <div class="form-group">
+                        <label for="titulo">Título de la Película</label>
+                        <input type="text" id="titulo" th:field="*{titulo}" class="form-control" placeholder="Ej. Interstellar" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="genero">Género</label>
+                        <input type="text" id="genero" th:field="*{genero}" class="form-control" placeholder="Ej. Ciencia Ficción" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="capacidadSala">Capacidad de la Sala</label>
+                        <input type="number" id="capacidadSala" th:field="*{capacidadSala}" class="form-control" placeholder="Ej. 120" min="1" required>
+                    </div>
+
+                    <!-- Inputs ocultos para inicializar valores por defecto -->
+                    <input type="hidden" th:field="*{entradasVendidas}" value="0">
+
+                    <button type="submit" id="btnGuardar" class="btn btn-primary btn-block">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+                        </svg>
+                        Guardar Película
+                    </button>
+                </form>
+            </section>
+
+            <!-- COLUMNA DERECHA: Cartelera y Ventas -->
+            <section class="glass-panel">
+                <h2>Cartelera Disponible</h2>
+                
+                <div class="table-container">
+                    <table class="cinema-table" id="tablaPeliculas">
+                        <thead>
+                            <tr>
+                                <th>Película</th>
+                                <th>Género</th>
+                                <th>Capacidad</th>
+                                <th>Vendidas</th>
+                                <th>Disponibles</th>
+                                <th>Venta rápida</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Mostrar mensaje si no hay películas registradas -->
+                            <tr th:if="${peliculas.isEmpty()}">
+                                <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 3rem 0;">
+                                    No hay películas registradas en cartelera. Usa el formulario de la izquierda para agregar una.
+                                </td>
+                            </tr>
+                            
+                            <!-- Bucle de películas -->
+                            <tr th:each="p : ${peliculas}">
+                                <td>
+                                    <div class="movie-title" th:text="${p.titulo}">Título Película</div>
+                                </td>
+                                <td>
+                                    <span class="badge-genre" th:text="${p.genero}">Género</span>
+                                </td>
+                                <td th:text="${p.capacidadSala}">100</td>
+                                <td th:text="${p.entradasVendidas}">0</td>
+                                <td>
+                                    <div class="seats-info">
+                                        <div class="seats-text" 
+                                             th:classappend="${p.getAsientosDisponibles() == 0 ? 'full' : (p.getAsientosDisponibles() <= 10 ? 'low' : '')}"
+                                             th:text="${p.getAsientosDisponibles() + '/' + p.capacidadSala}">
+                                             50/100
+                                        </div>
+                                        <div class="seats-bar">
+                                            <!-- Barra de porcentaje de asientos ocupados -->
+                                            <div class="seats-bar-fill" 
+                                                 th:style="'width: ' + (${p.entradasVendidas} * 100 / ${p.capacidadSala}) + '%'">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>
+                                    <!-- Formulario inline para comprar entradas -->
+                                    <form th:action="@{/pelicula/comprar}" method="post" class="buy-form">
+                                        <input type="hidden" name="id" th:value="${p.id}">
+                                        <input type="number" th:id="'cantidad-' + ${p.id}" name="cantidad" class="form-control buy-input" value="1" min="1" th:max="${p.getAsientosDisponibles()}" th:disabled="${p.getAsientosDisponibles() == 0}" required>
+                                        <button type="submit" th:id="'btn-vender-' + ${p.id}" class="btn btn-primary btn-sm" th:disabled="${p.getAsientosDisponibles() == 0}">
+                                            Vender
+                                        </button>
+                                    </form>
+                                </td>
+                                <td>
+                                    <!-- Formulario para eliminación compatible con HTML sin JS personalizado -->
+                                    <form th:action="@{/pelicula/eliminar/{id}(id=${p.id})}" method="post" class="delete-form">
+                                        <button type="submit" th:id="'btn-eliminar-' + ${p.id}" class="btn btn-danger btn-sm"
+                                                th:attr="onclick=|return confirm('¿Está seguro de que desea retirar &quot;${p.titulo}&quot; de la cartelera?');|">
+                                            Retirar
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,5 @@
+com\cine\CineApplication.class
+com\cine\model\Pelicula.class
+com\cine\service\PeliculaService.class
+com\cine\repository\PeliculaRepository.class
+com\cine\controller\CineController.class
